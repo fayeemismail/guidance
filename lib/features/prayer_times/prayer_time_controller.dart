@@ -299,18 +299,22 @@ class PrayerTimeController extends ChangeNotifier {
   }
 
   Future<void> _initialize() async {
-    final saved = await _store.setting(_preferencesKey);
-    if (saved != null) {
-      try {
+    try {
+      final saved = await _store.setting(_preferencesKey);
+      if (saved != null) {
         _preferences = PrayerTimePreferences.fromJson(
           jsonDecode(saved) as Map<String, dynamic>,
         );
-      } catch (_) {
-        _preferences = PrayerTimePreferences.defaults;
       }
+    } catch (_) {
+      _preferences = PrayerTimePreferences.defaults;
     }
     _initialized = true;
-    await _loadCachedMonths();
+    try {
+      await _loadCachedMonths();
+    } catch (_) {
+      // Storage is unavailable; a download can still show today's times.
+    }
     notifyListeners();
 
     if (_isOlderThan(_monthRecords, _currentMonthMaxAge)) {
@@ -429,8 +433,9 @@ class PrayerTimeController extends ChangeNotifier {
   ) async {
     final place = request.location;
     final uri = Uri.https('api.aladhan.com', '/v1/calendar/$year/$month', {
-      'latitude': place.latitude.toStringAsFixed(6),
-      'longitude': place.longitude.toStringAsFixed(6),
+      // About 1 km: enough for prayer times without sharing an exact position.
+      'latitude': place.latitude.toStringAsFixed(2),
+      'longitude': place.longitude.toStringAsFixed(2),
       'method': request.methodId.toString(),
       'school': request.school.toString(),
     });
@@ -476,7 +481,11 @@ class PrayerTimeController extends ChangeNotifier {
         ),
       );
     }
-    await _store.savePrayerTimes(records);
+    try {
+      await _store.savePrayerTimes(records);
+    } catch (_) {
+      // Show the times now even if they cannot be kept for offline use.
+    }
     return records;
   }
 
@@ -669,12 +678,19 @@ class PrayerTimeController extends ChangeNotifier {
       );
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
+    final Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+    } catch (_) {
+      throw Exception(
+        'Your location could not be found. Try again or choose a city.',
+      );
+    }
     var name = 'Current location';
     var country = '';
     try {

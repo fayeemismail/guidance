@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as paths;
 import 'package:sqflite/sqflite.dart';
 
@@ -15,6 +16,50 @@ class PrayerMonthSummary {
   int get prayerTarget => daysInMonth * 5;
 
   double get completion => daysInMonth == 0 ? 0 : completeDays / daysInMonth;
+}
+
+/// One month of checked prayers, keyed by day of the month.
+class PrayerMonthHistory {
+  const PrayerMonthHistory({
+    required this.month,
+    required this.days,
+    required this.hasEarlier,
+  });
+
+  /// Builds a month from rows of `local_date` and `prayer_key`.
+  factory PrayerMonthHistory.fromRows(
+    DateTime month,
+    Iterable<Map<String, Object?>> rows, {
+    bool hasEarlier = false,
+  }) {
+    final days = <int, Set<String>>{};
+    for (final row in rows) {
+      final day = int.parse((row['local_date']! as String).substring(8));
+      days.putIfAbsent(day, () => {}).add(row['prayer_key']! as String);
+    }
+    return PrayerMonthHistory(
+      month: DateTime(month.year, month.month),
+      days: days,
+      hasEarlier: hasEarlier,
+    );
+  }
+
+  final DateTime month;
+  final Map<int, Set<String>> days;
+
+  /// Whether any prayer was checked before this month.
+  final bool hasEarlier;
+
+  int countFor(int day) => days[day]?.length ?? 0;
+
+  int daysWith(String prayerKey) =>
+      days.values.where((prayers) => prayers.contains(prayerKey)).length;
+
+  PrayerMonthSummary get summary => PrayerMonthSummary(
+    completeDays: days.values.where((prayers) => prayers.length == 5).length,
+    checkedPrayers: days.values.fold(0, (sum, p) => sum + p.length),
+    daysInMonth: DateTime(month.year, month.month + 1, 0).day,
+  );
 }
 
 class PrayerTimeRecord {
@@ -79,6 +124,9 @@ class PrayerHistoryStore {
   PrayerHistoryStore._();
 
   static final instance = PrayerHistoryStore._();
+
+  /// Increases whenever saved check-ins change, so open screens can reload.
+  final ValueNotifier<int> changes = ValueNotifier(0);
 
   static Database? _instance;
   static Future<Database>? _opening;
@@ -252,6 +300,7 @@ class PrayerHistoryStore {
       'is_completed': completed ? 1 : 0,
       'updated_at_utc': DateTime.now().toUtc().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+    changes.value++;
   }
 
   Future<List<Map<String, Object?>>> syncRows({required String ownerId}) async {
@@ -275,6 +324,18 @@ class PrayerHistoryStore {
       );
       await tx.delete('prayer_checkins', where: "owner_id = ''");
     });
+    changes.value++;
+  }
+
+  /// Removes an account's history from this device after account deletion.
+  Future<void> deleteOwnerRows(String ownerId) async {
+    final database = await _database;
+    await database.delete(
+      'prayer_checkins',
+      where: 'owner_id = ?',
+      whereArgs: [ownerId],
+    );
+    changes.value++;
   }
 
   Future<void> mergeSyncedRow({
@@ -322,6 +383,33 @@ class PrayerHistoryStore {
       completeDays: completeDays,
       checkedPrayers: checkedPrayers,
       daysInMonth: daysInMonth,
+    );
+  }
+
+  Future<PrayerMonthHistory> historyForMonth(
+    DateTime month, {
+    String ownerId = '',
+  }) async {
+    final database = await _database;
+    final start = dateKey(DateTime(month.year, month.month));
+    final end = dateKey(DateTime(month.year, month.month + 1));
+    final rows = await database.query(
+      'prayer_checkins',
+      columns: ['local_date', 'prayer_key'],
+      where: 'owner_id = ? AND is_completed = 1 AND local_date >= ? AND local_date < ?',
+      whereArgs: [ownerId, start, end],
+    );
+    final earlier = await database.query(
+      'prayer_checkins',
+      columns: ['local_date'],
+      where: 'owner_id = ? AND is_completed = 1 AND local_date < ?',
+      whereArgs: [ownerId, start],
+      limit: 1,
+    );
+    return PrayerMonthHistory.fromRows(
+      month,
+      rows,
+      hasEarlier: earlier.isNotEmpty,
     );
   }
 

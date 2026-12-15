@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tamam/features/prayer_times/prayer_time_controller.dart';
 import 'package:tamam/features/prayers/data/prayer_history_store.dart';
-import 'package:tamam/home_screen.dart';
+import 'package:tamam/features/home/home_screen.dart';
 import 'package:timezone/data/latest.dart' as time_zone_data;
 
 class _MemoryStore implements PrayerHistoryStore {

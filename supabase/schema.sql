@@ -9,6 +9,10 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- New Supabase projects do not give the app access to tables by default. The
+-- policies below still limit each person to their own rows.
+grant select, insert, update on public.profiles to authenticated;
+
 drop policy if exists "Users can read their own profile" on public.profiles;
 create policy "Users can read their own profile"
   on public.profiles for select to authenticated
@@ -58,6 +62,8 @@ create table if not exists public.prayer_checkins (
 
 alter table public.prayer_checkins enable row level security;
 
+grant select, insert, update on public.prayer_checkins to authenticated;
+
 drop policy if exists "Users can read their own prayer history" on public.prayer_checkins;
 create policy "Users can read their own prayer history"
   on public.prayer_checkins for select to authenticated
@@ -73,3 +79,16 @@ create policy "Users can update their own prayer history"
   on public.prayer_checkins for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Lets a signed-in user delete their own account from the app. Profile and
+-- prayer history rows are removed by their "on delete cascade" references.
+create or replace function public.delete_own_account()
+returns void
+language sql
+security definer set search_path = ''
+as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+
+revoke execute on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;

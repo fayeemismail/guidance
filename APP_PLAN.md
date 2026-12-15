@@ -76,7 +76,7 @@ Create the Flutter project for iOS and Android, add the app theme/navigation and
 
 Build the greeting, five check-in rows, next-prayer area, and monthly progress using temporary data. Tune the design on iPhone before adding backend complexity.
 
-### Step 3 — Apply the Hikmah visual language to Tamam (complete)
+### Step 3 — Apply the Hikmah visual language to Tamam (replaced by the minimal design in Step 9)
 
 Reference source: the sibling project `../wisdom` (especially `app/globals.css`, `app/page.tsx`, `components/Hero.tsx`, `components/Navbar.tsx`, and `components/ThemeCard.tsx`). The live reference is https://hikmah-guidance.vercel.app/.
 
@@ -106,18 +106,27 @@ Sync local prayer history when online. Resolve conflicts safely and keep records
 
 Request permission when users turn reminders on, schedule prayer-start alerts and the single pending-prayer follow-up before the next prayer, cancel the follow-up on completion, and provide per-prayer settings, lead-time controls, and a test notification. Notifications use the cached location schedule and a rolling six-day window, with Android reboot rescheduling. Delivery can still be affected by OS permissions and device power behavior.
 
-### Step 9 — Polish and release
+### Step 9 — Polish and release (in progress)
 
-Review accessibility, larger text, dark mode, privacy and error states, app icon, and iOS/Android packaging. iOS release builds generally require Apple tooling, normally a Mac and Apple Developer account.
+Done:
+
+- Minimal design in light and dark: the phone's own font, plain backgrounds, thin dividers and one green accent, from `lib/core/theme/tamam_theme.dart`. This replaces the Step 3 Hikmah look. Text colors meet WCAG AA contrast.
+- Login first: sign in, create an account, confirm by emailed code, reset a password, or continue without an account.
+- Layouts wrap at double-size text on a small phone; prayers are announced as checkboxes with their times; touch targets meet Android's minimum.
+- Privacy: approximate location only, coordinates rounded to about 1 km before they are sent, an in-app privacy summary, and in-app account deletion.
+- Error states: readable account and location messages, and storage, Supabase or notification failures no longer stop the app from starting.
+- App icon for iOS and Android (including adaptive and themed icons), a notification icon, and launch colors. Redraw with `tool/generate_icons.ps1`.
+- Progress screen: monthly totals, a day-by-day calendar, counts for each prayer, and earlier months.
+- Android release signing from `android/key.properties`.
+
+Before store submission:
+
+- Test on real phones, including reminders, location and offline use. iOS is untested and needs a Mac with Xcode.
+- Confirm the app ID (`com.tamam.tamam`); it cannot change after publishing.
+- Connect Supabase: add `config/supabase.json` and put `{{ .Token }}` in the two email templates (see README). Test sign-up, reset and sync.
+- Create the Android upload key, re-run `supabase/schema.sql`, test account deletion, and publish a privacy policy page.
+- Check that the name Tamam is available.
 
 ## Current progress
 
-Steps 1–8 are implemented in the app: Flutter mobile shell, Hikmah-inspired UI, local SQLite prayer history, location-based monthly prayer schedules with offline cache, Supabase email/password account flows and account-scoped history sync, plus local prayer reminders. Supabase project credentials and SQL setup are needed for account features. Next: Step 9 is accessibility, privacy/error-state review, app icon, and release packaging.
-
-
-
-
-
-
-
-
+Steps 1–8 are implemented. Step 9 is in progress; see its checklist above for what remains before a store release. Supabase project credentials and SQL setup are needed for account features.

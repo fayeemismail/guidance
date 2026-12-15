@@ -10,9 +10,14 @@ class PrayerSyncService {
 
   final _store = PrayerHistoryStore.instance;
   bool _running = false;
+  bool _runAgain = false;
 
   Future<void> syncCurrentUser() async {
-    if (_running) return;
+    if (_running) {
+      // Something changed during this sync, so send it straight after.
+      _runAgain = true;
+      return;
+    }
     User? user;
     try {
       user = Supabase.instance.client.auth.currentUser;
@@ -37,6 +42,7 @@ class PrayerSyncService {
           '${row['local_date']}|${row['prayer_key']}': row,
       };
 
+      var changed = false;
       for (final entry in remoteByKey.entries) {
         final local = localByKey[entry.key];
         final server = entry.value;
@@ -50,8 +56,11 @@ class PrayerSyncService {
             completed: server['is_completed'] as bool,
             updatedAtUtc: server['updated_at_utc'] as String,
           );
+          changed = true;
         }
       }
+
+      if (changed) _store.changes.value++;
 
       final merged = await _store.syncRows(ownerId: user.id);
       if (merged.isNotEmpty) {
@@ -68,6 +77,10 @@ class PrayerSyncService {
       }
     } finally {
       _running = false;
+    }
+    if (_runAgain) {
+      _runAgain = false;
+      await syncCurrentUser();
     }
   }
 }
