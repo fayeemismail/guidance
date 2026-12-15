@@ -25,7 +25,12 @@ class EmailNotConfirmedException implements Exception {
 /// Turns account failures into something a person can act on.
 String accountErrorMessage(Object error) {
   if (error is AccountException) return error.message;
-  // Retryable failures are network or server trouble, not bad input.
+  if (error is AuthRetryableFetchException && error.statusCode != null) {
+    // The server answered, so the person's internet is fine.
+    return error.message.contains('Error sending')
+        ? 'We could not send the email. Please try again later.'
+        : 'Something went wrong on our side. Please try again later.';
+  }
   if (error is AuthException && error is! AuthRetryableFetchException) {
     return error.message;
   }

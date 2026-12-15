@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tamam_theme.dart';
+import '../../core/widgets/ornament.dart';
 import '../../core/widgets/page_body.dart';
 import '../auth/account_service.dart';
 import '../prayer_times/prayer_time_controller.dart';
@@ -100,9 +101,9 @@ class _ProgressScreenState extends State<ProgressScreen>
     final month = _month;
     final history = _history?.month == month ? _history : null;
     return PageBody(
+      title: 'Progress',
+      headerDetail: _Totals(summary: _failed ? null : history?.summary),
       children: [
-        const PageTitle('Progress'),
-        const SizedBox(height: 12),
         Row(
           children: [
             IconButton(
@@ -142,10 +143,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         ] else if (history != null) ...[
           _Calendar(history: history, today: _today),
           const SizedBox(height: 12),
-          const Note('A filled day means all five prayers.'),
-          const SectionTitle('Totals'),
-          _Count('Complete days', history.summary.completeDays),
-          _Count('Prayers', history.summary.checkedPrayers),
+          const Note('A star marks a day with all five prayers.'),
           const SectionTitle('Days prayed'),
           for (final (key, name) in const [
             ('fajr', 'Fajr'),
@@ -154,25 +152,71 @@ class _ProgressScreenState extends State<ProgressScreen>
             ('maghrib', 'Maghrib'),
             ('isha', 'Isha'),
           ])
-            _Count(name, history.daysWith(key)),
+            _Count(name, history.daysWith(key), history.summary.daysInMonth),
         ],
       ],
     );
   }
 }
 
+/// The month's totals, shown in the header.
+class _Totals extends StatelessWidget {
+  const _Totals({required this.summary});
+
+  /// Null while loading; the space is kept so the page does not jump.
+  final PrayerMonthSummary? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget total(String label, int? value) => Expanded(
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${value ?? ''}',
+              style: TextStyle(
+                color: context.tamam.gold,
+                fontSize: 40,
+                fontWeight: FontWeight.w300,
+                height: 1.15,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                color: TamamColors.onHeroMuted,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        total('Complete days', summary?.completeDays),
+        const SizedBox(width: 16),
+        total('Prayers', summary?.checkedPrayers),
+      ],
+    );
+  }
+}
+
 class _Count extends StatelessWidget {
-  const _Count(this.label, this.value);
+  const _Count(this.label, this.value, this.total);
 
   final String label;
   final int value;
+  final int total;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.only(top: 14, bottom: 10),
           child: Row(
             children: [
               Expanded(
@@ -185,7 +229,15 @@ class _Count extends StatelessWidget {
             ],
           ),
         ),
-        const Divider(),
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: value / total,
+            minHeight: 3,
+            borderRadius: BorderRadius.circular(2),
+            color: context.tamam.gold,
+            backgroundColor: context.tamam.line,
+          ),
+        ),
       ],
     ),
   );
@@ -275,28 +327,23 @@ class _DayCell extends StatelessWidget {
           : '$dayName${isToday ? ', today' : ''}, $count of 5 prayers',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(3),
         child: Stack(
           fit: StackFit.expand,
           children: [
             if (isComplete)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  shape: BoxShape.circle,
-                ),
-              )
+              CustomPaint(painter: StarPainter(fill: colors.accent))
             else if (count > 0)
               // The ring shows how many of the five were prayed.
               CircularProgressIndicator(
                 value: count / 5,
                 strokeWidth: 2,
                 strokeAlign: BorderSide.strokeAlignInside,
-                color: colors.accent,
+                color: colors.gold,
                 backgroundColor: colors.line,
               ),
             Padding(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(8),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

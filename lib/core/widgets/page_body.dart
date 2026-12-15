@@ -1,35 +1,68 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tamam_theme.dart';
+import 'ornament.dart';
 
-/// Scrolling page content with the same margins everywhere.
+/// Scrolling page content with the same margins everywhere, under an optional
+/// emerald header: either [title] with [headerDetail], or a custom [header].
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children});
+  const PageBody({
+    super.key,
+    this.title,
+    this.headerDetail,
+    this.header,
+    required this.children,
+  });
 
+  final String? title;
+  final Widget? headerDetail;
+  final Widget? header;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
+    child: Column(
+      children: [
+        if (header != null)
+          header!
+        else if (title != null)
+          HeroPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PageTitle(title!, color: TamamColors.onHero),
+                if (headerDetail != null) ...[
+                  const SizedBox(height: 16),
+                  headerDetail!,
+                ],
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     ),
   );
 }
 
 class PageTitle extends StatelessWidget {
-  const PageTitle(this.text, {super.key});
+  const PageTitle(this.text, {super.key, this.color});
 
   final String text;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -37,9 +70,9 @@ class PageTitle extends StatelessWidget {
     child: Text(
       text,
       style: TextStyle(
-        color: context.tamam.text,
-        fontSize: 24,
-        fontWeight: FontWeight.w600,
+        color: color ?? context.tamam.text,
+        fontSize: 26,
+        fontWeight: FontWeight.w500,
       ),
     ),
   );

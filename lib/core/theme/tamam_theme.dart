@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// A plain palette: neutral surfaces, readable text and one green accent.
+/// Light status bar icons, because every screen starts with emerald.
+final heroOverlayStyle = SystemUiOverlayStyle.light.copyWith(
+  statusBarColor: Colors.transparent,
+);
+
+/// Three colors: deep emerald, soft gold and ivory. Every other tone here is
+/// a lighter or darker step of one of them.
 @immutable
 class TamamColors extends ThemeExtension<TamamColors> {
   const TamamColors({
@@ -12,6 +19,8 @@ class TamamColors extends ThemeExtension<TamamColors> {
     required this.accent,
     required this.onAccent,
     required this.error,
+    required this.hero,
+    required this.gold,
   });
 
   final Color background;
@@ -23,26 +32,37 @@ class TamamColors extends ThemeExtension<TamamColors> {
   final Color onAccent;
   final Color error;
 
+  /// The emerald behind page headers, and the gold drawn on it.
+  final Color hero;
+  final Color gold;
+
+  static const onHero = Color(0xFFF8F3E7);
+  static const onHeroMuted = Color(0xFFBCCBC1);
+
   static const light = TamamColors(
-    background: Colors.white,
-    field: Color(0xFFF5F5F5),
-    line: Color(0xFFE6E6E6),
-    text: Color(0xFF1A1A1A),
-    muted: Color(0xFF666666),
-    accent: Color(0xFF1F6B4F),
-    onAccent: Colors.white,
-    error: Color(0xFFB3261E),
+    background: Color(0xFFFCFAF5),
+    field: Color(0xFFF4F0E6),
+    line: Color(0xFFE8E2D4),
+    text: Color(0xFF12211B),
+    muted: Color(0xFF5C6861),
+    accent: Color(0xFF0E4A38),
+    onAccent: Color(0xFFF8F3E7),
+    error: Color(0xFFA32A22),
+    hero: Color(0xFF0B3A2C),
+    gold: Color(0xFFCDAE6B),
   );
 
   static const dark = TamamColors(
-    background: Color(0xFF121212),
-    field: Color(0xFF1E1E1E),
-    line: Color(0xFF2E2E2E),
-    text: Color(0xFFEDEDED),
-    muted: Color(0xFFA6A6A6),
-    accent: Color(0xFF7CC4A4),
-    onAccent: Color(0xFF10241B),
-    error: Color(0xFFF2B8B5),
+    background: Color(0xFF09130F),
+    field: Color(0xFF12201A),
+    line: Color(0xFF1E3028),
+    text: Color(0xFFF3EDDF),
+    muted: Color(0xFFA2B0A7),
+    accent: Color(0xFFD6B878),
+    onAccent: Color(0xFF0A1F17),
+    error: Color(0xFFF0B4AE),
+    hero: Color(0xFF0B2C21),
+    gold: Color(0xFFD6B878),
   );
 
   @override
@@ -61,6 +81,8 @@ class TamamColors extends ThemeExtension<TamamColors> {
       accent: mix(accent, other.accent),
       onAccent: mix(onAccent, other.onAccent),
       error: mix(error, other.error),
+      hero: mix(hero, other.hero),
+      gold: mix(gold, other.gold),
     );
   }
 }
@@ -82,12 +104,15 @@ ThemeData buildTamamTheme(Brightness brightness) {
     onPrimary: colors.onAccent,
     onSurface: colors.text,
     onSurfaceVariant: colors.muted,
+    outline: colors.muted,
     outlineVariant: colors.line,
+    surfaceContainerHighest: colors.field,
+    surfaceContainerHigh: colors.field,
     error: colors.error,
   );
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: color, width: width),
       );
   Color selectable(Set<WidgetState> states) =>
@@ -99,8 +124,9 @@ ThemeData buildTamamTheme(Brightness brightness) {
     scaffoldBackgroundColor: colors.background,
     extensions: [colors],
     appBarTheme: AppBarTheme(
-      backgroundColor: colors.background,
-      foregroundColor: colors.text,
+      backgroundColor: colors.hero,
+      foregroundColor: TamamColors.onHero,
+      systemOverlayStyle: heroOverlayStyle,
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
@@ -118,8 +144,8 @@ ThemeData buildTamamTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        minimumSize: const Size(64, 54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(

@@ -39,8 +39,8 @@ class ProfileScreen extends StatelessWidget {
               .where((minutes) => minutes != 0)
               .length;
           return PageBody(
+            title: 'Settings',
             children: [
-              const PageTitle('Settings'),
               const SectionTitle('Account'),
               if (user != null)
                 _Setting(

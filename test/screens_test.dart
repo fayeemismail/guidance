@@ -218,6 +218,14 @@ Future<void> _loadFonts() async {
   await (FontLoader(
     'MaterialIcons',
   )..addFont(read('MaterialIcons-Regular.otf'))).load();
+  // Stands in for the phone's Arabic font in saved screenshots.
+  final arabic = File('C:/Windows/Fonts/times.ttf');
+  if (_screenshots != null && arabic.existsSync()) {
+    final bytes = ByteData.sublistView(await arabic.readAsBytes());
+    await (FontLoader(
+      'Noto Naskh Arabic',
+    )..addFont(Future.value(bytes))).load();
+  }
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
@@ -665,7 +673,31 @@ void main() {
         expect(contrast(text, colors.field), greaterThanOrEqualTo(4.5));
       }
       expect(contrast(colors.onAccent, colors.accent), greaterThan(4.5));
+      for (final text in [
+        TamamColors.onHero,
+        TamamColors.onHeroMuted,
+        colors.gold,
+      ]) {
+        expect(contrast(text, colors.hero), greaterThanOrEqualTo(4.5));
+      }
     }
+  });
+
+  test('the arch follows the day from Fajr to Isha', () {
+    final starts = [
+      '5:34 AM',
+      '12:17 PM',
+      '3:13 PM',
+      '5:36 PM',
+      '6:55 PM',
+    ].map(minutesOfDay).toList();
+    expect(starts, [334, 737, 913, 1056, 1135]);
+    expect(minutesOfDay('12:05 AM'), 5);
+    expect(dayProgress(starts, 300), isNull);
+    expect(dayProgress(starts, 334), 0);
+    expect(dayProgress(starts, 825), closeTo(1.5, 0.001));
+    expect(dayProgress(starts, 1200), 4);
+    expect(dayProgress([null, 1, 2, 3, 4], 5), isNull);
   });
 
   test('palettes differ and account errors stay readable', () {
@@ -680,5 +712,20 @@ void main() {
     ]) {
       expect(accountErrorMessage(error), contains('Check your internet'));
     }
+    expect(
+      accountErrorMessage(
+        AuthRetryableFetchException(
+          message: '{"msg":"Error sending confirmation email"}',
+          statusCode: '500',
+        ),
+      ),
+      contains('could not send the email'),
+    );
+    expect(
+      accountErrorMessage(
+        AuthRetryableFetchException(message: 'Bad gateway', statusCode: '502'),
+      ),
+      contains('on our side'),
+    );
   });
 }

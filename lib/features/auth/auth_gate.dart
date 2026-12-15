@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/tamam_theme.dart';
 import '../prayers/data/prayer_history_store.dart';
 import 'account_service.dart';
 import 'auth_screen.dart';
@@ -79,7 +80,7 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) => switch (_open) {
-    null => const Scaffold(),
+    null => Scaffold(backgroundColor: context.tamam.hero),
     true => widget.child,
     false => AuthScreen(
       onDone: () => setState(() => _open = true),

@@ -96,7 +96,7 @@ Persist completed prayers in an app-private SQLite database. Use local calendar 
 
 ### Step 6 — Accounts (implemented; requires Supabase project setup)
 
-Add Supabase email/password sign-up, sign-in, sign-out, password reset, profile, and secure per-user policies. The Profile screen now provides those account actions, and `supabase/schema.sql` defines the private profile table, RLS policies, and signup trigger. Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` with `--dart-define`; run the SQL in the Supabase project before using profile editing.
+Add Supabase email/password sign-up, sign-in, sign-out, password reset, profile, and secure per-user policies. The Profile screen now provides those account actions, and `supabase/schema.sql` defines the private profile table, RLS policies, and signup trigger. Put the project URL and publishable key in `config/supabase.json` (see README); run the SQL in the Supabase project before using profile editing.
 
 ### Step 7 — Sync (implemented; requires Step 6 Supabase setup)
 
@@ -110,7 +110,7 @@ Request permission when users turn reminders on, schedule prayer-start alerts an
 
 Done:
 
-- Minimal design in light and dark: the phone's own font, plain backgrounds, thin dividers and one green accent, from `lib/core/theme/tamam_theme.dart`. This replaces the Step 3 Hikmah look. Text colors meet WCAG AA contrast.
+- Emerald, gold and ivory design in light and dark, from `lib/core/theme/tamam_theme.dart`, with eight-pointed star geometry and a mihrab arch that follows the day's prayers (`lib/core/widgets/ornament.dart`). Text uses the phone's own font. This replaces the Step 3 Hikmah look. Text colors meet WCAG AA contrast.
 - Login first: sign in, create an account, confirm by emailed code, reset a password, or continue without an account.
 - Layouts wrap at double-size text on a small phone; prayers are announced as checkboxes with their times; touch targets meet Android's minimum.
 - Privacy: approximate location only, coordinates rounded to about 1 km before they are sent, an in-app privacy summary, and in-app account deletion.
@@ -121,7 +121,7 @@ Done:
 
 Before store submission:
 
-- Test on real phones, including reminders, location and offline use. iOS is untested and needs a Mac with Xcode.
+- Test on real phones, including reminders, location and offline use. iOS is untested on a phone; `.github/workflows/ios.yml` builds an installable app without a Mac.
 - Confirm the app ID (`com.tamam.tamam`); it cannot change after publishing.
 - Connect Supabase: add `config/supabase.json` and put `{{ .Token }}` in the two email templates (see README). Test sign-up, reset and sync.
 - Create the Android upload key, re-run `supabase/schema.sql`, test account deletion, and publish a privacy policy page.

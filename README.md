@@ -8,11 +8,11 @@ A calm daily prayer companion built with Flutter for iPhone and Android.
 2. From this folder, run `flutter pub get`.
 3. Run `flutter run` with an iPhone simulator/device or Android emulator/device selected.
 
-The iOS app can be generated from Windows, but building and signing it requires macOS with Xcode. Android can be built on Windows with Android Studio/SDK installed.
+iPhone builds need macOS with Xcode; without a Mac, use the GitHub build below. Android can be built on Windows with Android Studio/SDK installed.
 
 ## Current milestone
 
-Tamam opens on a login screen (sign in, create an account, reset a password, or continue without an account), then shows Home, Progress and Settings. The design is plain: the phone's own font, white or dark background, and one green accent, all set in `lib/core/theme/tamam_theme.dart`.
+Tamam opens on a login screen (sign in, create an account, reset a password, or continue without an account), then shows Home, Progress and Settings. The design uses three colors (emerald, gold and ivory), star geometry and the phone's own font; see `lib/core/theme/tamam_theme.dart` and `lib/core/widgets/ornament.dart`.
 
 Prayer check-ins, settings and monthly prayer schedules are stored on the phone with SQLite. Prayer times come from AlAdhan for UAE cities, Kerala cities or the current location; the first download needs internet and saved schedules work offline. Times are estimates and may differ from local mosques. Location permission is requested only when the user chooses the current location. Prayer history syncs by account when Supabase is configured. Settings include calculation method, time adjustments and prayer reminders.
 
@@ -26,10 +26,10 @@ Prayer check-ins, settings and monthly prayer schedules are stored on the phone 
    ```
 
 3. Copy `config/supabase.example.json` to `config/supabase.json` (git ignores it) and fill in the project URL and publishable key. Never use a service-role key in the app.
-4. Start the app with those settings:
+4. Start the app. If it was already running, stop it first:
 
    ```powershell
-   flutter run --dart-define-from-file=config/supabase.json
+   flutter run
    ```
 
 Without these settings the login screen still appears in debug builds, but only **Continue without an account** works. Release builds without them skip login.
@@ -46,6 +46,18 @@ flutter test
 ```
 
 Set `TAMAM_SCREENSHOTS` to a folder before `flutter test` to save images of each screen in light, dark and large-text modes.
+
+## Install on an iPhone without a Mac
+
+GitHub builds the app on one of its Macs, and you install it with a free Apple ID.
+
+1. On GitHub, open **Settings > Secrets and variables > Actions** and add a repository secret named `SUPABASE_CONFIG`. Paste the whole contents of `config/supabase.json` as its value.
+2. Open **Actions > iPhone app > Run workflow**. When it finishes, open the run, download **Tamam-iPhone** and unzip it to get `Tamam.ipa`.
+3. On Windows, install [Sideloadly](https://sideloadly.io) and Apple's own iTunes (not the Microsoft Store version).
+4. Connect the iPhone with a cable and tap **Trust**. In Sideloadly choose `Tamam.ipa`, enter your Apple ID and select **Start**.
+5. On the iPhone, trust your Apple ID under **Settings > General > VPN & Device Management**. If iOS asks for it, also turn on **Settings > Privacy & Security > Developer Mode**.
+
+The app stops opening after 7 days. Install it again over the old one with the same Apple ID; do not delete it first, or prayers saved only on the phone are lost.
 
 ## Android release
 
@@ -64,10 +76,10 @@ Set `TAMAM_SCREENSHOTS` to a folder before `flutter test` to save images of each
    keyPassword=YOUR_KEY_PASSWORD
    ```
 
-3. Build the bundle for Google Play, with your Supabase values:
+3. Build the bundle for Google Play. It includes `config/supabase.json`, so fill that in first:
 
    ```powershell
-   flutter build appbundle --dart-define-from-file=config/supabase.json
+   flutter build appbundle
    ```
 
 Without `key.properties`, release builds use the debug key and are only for local testing. Raise `version` in `pubspec.yaml` for every upload.

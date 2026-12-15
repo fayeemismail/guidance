@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tamam_theme.dart';
+import '../../core/widgets/ornament.dart';
 import '../../core/widgets/page_body.dart';
 import 'account_service.dart';
 
@@ -181,16 +182,10 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       appBar: widget.onSkip == null ? AppBar() : null,
       body: SafeArea(
+        top: false,
         child: PageBody(
+          header: widget.onSkip == null ? null : const _Brand(),
           children: [
-            if (widget.onSkip != null) ...[
-              const SizedBox(height: 40),
-              Text(
-                'Tamam',
-                style: TextStyle(color: colors.accent, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-            ],
             PageTitle(title),
             if (hint != null) ...[const SizedBox(height: 8), Note(hint)],
             const SizedBox(height: 24),
@@ -323,4 +318,31 @@ class _AuthScreenState extends State<AuthScreen> {
         child: const Text('Continue without an account'),
       ),
   ];
+}
+
+/// The name inside a small mihrab arch.
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) => HeroPanel(
+    child: Center(
+      child: CustomPaint(
+        painter: ArchPainter(gold: context.tamam.gold),
+        child: const Padding(
+          padding: EdgeInsets.fromLTRB(38, 62, 38, 22),
+          child: Column(
+            children: [
+              ArabicText('تمام', size: 40),
+              SizedBox(height: 2),
+              Text(
+                'Tamam',
+                style: TextStyle(color: TamamColors.onHero, fontSize: 16),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -1,0 +1,63 @@
+# Builds an unsigned iPhone app to install with your own Apple ID. See README.
+name: iPhone app
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Add the Supabase settings
+        env:
+          SUPABASE_CONFIG: ${{ secrets.SUPABASE_CONFIG }}
+        run: |
+          printf '%s' "$SUPABASE_CONFIG" > config/supabase.json
+          if ! jq -e '.SUPABASE_URL and .SUPABASE_PUBLISHABLE_KEY' config/supabase.json > /dev/null 2>&1; then
+            echo "::error::Add the contents of config/supabase.json as a repository secret named SUPABASE_CONFIG."
+            exit 1
+          fi
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build the app
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Tamam.ipa Payload
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tamam-iPhone
+          path: Tamam.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Open the app in an iPhone simulator
+        run: |
+          flutter build ios --simulator --debug
+          phone=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$phone" com.tamam.tamam
+          sleep 30
+          xcrun simctl io "$phone" screenshot simulator.png
+          # Fails if the app has closed by itself.
+          xcrun simctl spawn "$phone" launchctl list | grep com.tamam.tamam
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulator-screenshot
+          path: simulator.png
+          if-no-files-found: ignore
+          retention-days: 14

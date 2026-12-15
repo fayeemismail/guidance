@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:timezone/data/latest.dart' as time_zone_data;
@@ -14,17 +16,24 @@ import 'features/reminders/prayer_reminder_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   time_zone_data.initializeTimeZones();
-  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  if (supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty) {
-    try {
-      await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
-    } catch (error) {
-      // Prayer tracking works without an account, so never block startup.
-      debugPrint('Supabase could not start: $error');
-    }
-  }
+  await _startSupabase();
   runApp(const TamamApp());
+}
+
+/// Prayer tracking works without an account, so this never blocks startup.
+Future<void> _startSupabase() async {
+  try {
+    // Git ignores this file, so a fresh checkout may not have it.
+    final settings = jsonDecode(
+      await rootBundle.loadString('config/supabase.json'),
+    );
+    await Supabase.initialize(
+      url: settings['SUPABASE_URL'] as String,
+      publishableKey: settings['SUPABASE_PUBLISHABLE_KEY'] as String,
+    );
+  } catch (error) {
+    debugPrint('Accounts are off. Check config/supabase.json: $error');
+  }
 }
 
 class TamamApp extends StatelessWidget {
@@ -37,13 +46,8 @@ class TamamApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildTamamTheme(Brightness.light),
       darkTheme: buildTamamTheme(Brightness.dark),
-      // There is no app bar to set status bar icon colors, so set them here.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value:
-            (Theme.of(context).brightness == Brightness.dark
-                    ? SystemUiOverlayStyle.light
-                    : SystemUiOverlayStyle.dark)
-                .copyWith(statusBarColor: Colors.transparent),
+        value: heroOverlayStyle,
         child: child!,
       ),
       home: const AuthGate(child: AppShell()),
@@ -115,24 +119,38 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Page headers paint behind the status bar themselves.
       body: SafeArea(
+        top: false,
         child: IndexedStack(index: _selectedIndex, children: _pages),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            label: 'Progress',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'Settings',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.tamam.line)),
+        ),
+        position: DecorationPosition.foreground,
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _selectedIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
+        ),
       ),
     );
   }
